@@ -97,8 +97,6 @@ class MainActivity : ComponentActivity() {
     override fun onDestroy() { sound.release(); super.onDestroy() }
 }
 
-private val WORDS = listOf("빈 칸 없이 덮이니 울타리가 포근해요.", "돌아가는 길도 길이에요.", "덩굴은 서두르지 않아요.", "엉킨 것은 끊고 다시 이으면 돼요.", "오늘도 한 곳, 푸르게 덮었어요.")
-
 private class Fly(var at: Offset, val speed: Offset, var life: Float, val size: Float, val beat: Float)
 
 @Composable
@@ -211,7 +209,7 @@ private fun Play(growing: Growing, sound: Sound, soundOn: Boolean, setSound: () 
         AnimatedVisibility(finished, Modifier.align(if (wide) Alignment.CenterEnd else Alignment.BottomCenter).fillMaxWidth(if (wide) .42f else 1f), enter = slideInVertically { it / 2 } + fadeIn()) {
             Column(Modifier.verticalScroll(rememberScrollState()).padding(24.dp)) {
                 Text("덩굴 ${trellis.pairs}줄기가\n울타리를 덮었어요", color = light.ink, fontSize = 30.sp, lineHeight = 40.sp, fontWeight = FontWeight.Bold)
-                Text(WORDS[trellis.number % WORDS.size], Modifier.padding(top = 8.dp, bottom = 20.dp), color = light.ink, fontSize = 16.sp)
+                Spacer(Modifier.height(20.dp))
                 Button(next, Modifier.widthIn(max = 360.dp).fillMaxWidth().height(56.dp), shape = RoundedCornerShape(28.dp), colors = ButtonDefaults.buttonColors(light.ink, light.ground)) { Text("다음 울타리로", fontSize = 17.sp, fontWeight = FontWeight.Bold) }
             }
         }
