@@ -156,20 +156,25 @@ private fun Play(growing: Growing, sound: Sound, soundOn: Boolean, setSound: () 
                 val k = growing.grasp(from); if (k < 0) return@awaitEachGesture
                 down.consume(); held = k; asking = false
                 if (growing.covered != before) changed(false) else version++
-                while (true) {
-                    val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
-                    change.consume()
-                    if (!change.pressed) break
-                    val to = lattice.cellAt(change.position, 1.5f) ?: continue
-                    // The vine follows the finger cell by cell, also where the finger has skipped some: always to a cell nearer to it.
-                    for (step in 0 until 12) {
-                        val tip = growing.vine(k).last(); if (tip == to) break
-                        val was = growing.joined(k)
-                        trellis.around(tip).filter { far(it, to) < far(tip, to) }.sortedBy { (lattice.at(it) - change.position).getDistanceSquared() }.firstOrNull { growing.draw(k, it) } ?: break
-                        changed(growing.joined(k) && !was)
+                // Also a stroke that is broken off, by a turn of the screen for one, is kept.
+                try {
+                    while (true) {
+                        val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
+                        change.consume()
+                        if (!change.pressed) break
+                        val to = lattice.cellAt(change.position, 1.5f) ?: continue
+                        // The vine follows the finger cell by cell, also where the finger has skipped some: always to a cell nearer to it,
+                        // and of two such cells rather back along itself or into a bare one than across another vine.
+                        for (step in 0 until 12) {
+                            val tip = growing.vine(k).lastOrNull() ?: break; if (tip == to) break
+                            val was = growing.joined(k)
+                            trellis.around(tip).filter { far(it, to) < far(tip, to) }
+                                .sortedWith(compareBy({ growing.at(it).let { o -> if (o == k) 0 else if (o < 0) 1 else 2 } }, { (lattice.at(it) - change.position).getDistanceSquared() }))
+                                .firstOrNull { growing.draw(k, it) } ?: break
+                            changed(growing.joined(k) && !was)
+                        }
                     }
-                }
-                held = -1; version++; settled()
+                } finally { held = -1; version++; settled() }
             }
         }) {
             time; version
@@ -199,8 +204,8 @@ private fun Play(growing: Growing, sound: Sound, soundOn: Boolean, setSound: () 
                 else if (version >= 0 && growing.joins == trellis.pairs) "덩굴이 닿지 않은 칸이 남았어요. 다른 길로 돌아가 보세요"
                 else if (trellis.number < 3) "같은 꽃 두 송이를 끌어서 이어요. 울타리를 빈 칸 없이 덮으면 돼요"
                 else if (trellis.number < 6) "다른 덩굴을 가로지르면 그 덩굴은 거기서 끊겨요" else "", Modifier.weight(1f).padding(start = 4.dp), color = light.ink)
-            Tool(Icons.Outlined.Refresh, if (asking) "한 번 더 누르면 모두 걷혀요" else "모두 걷어 내기", light.ink) { if (growing.covered > 0) { if (asking) { growing.clear(); version++; sound.tok(.18f); save(growing.log) }; asking = !asking } }
-            Tool(Icons.Outlined.Lightbulb, "한 줄기 이어 주기", light.ink) { asking = false; if (growing.hint()) { changed(true); settled() } }
+            Tool(Icons.Outlined.Refresh, if (asking) "한 번 더 누르면 모두 걷혀요" else "모두 걷어 내기", light.ink) { if (held < 0 && growing.covered > 0) { if (asking) { growing.clear(); version++; sound.tok(.18f); save(growing.log) }; asking = !asking } }
+            Tool(Icons.Outlined.Lightbulb, "한 줄기 이어 주기", light.ink) { asking = false; if (held < 0 && growing.hint()) { changed(true); settled() } }
         }
         AnimatedVisibility(finished, Modifier.align(if (wide) Alignment.CenterEnd else Alignment.BottomCenter).fillMaxWidth(if (wide) .42f else 1f), enter = slideInVertically { it / 2 } + fadeIn()) {
             Column(Modifier.verticalScroll(rememberScrollState()).padding(24.dp)) {
