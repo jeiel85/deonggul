@@ -161,8 +161,8 @@ private fun Play(growing: Growing, sound: Sound, soundOn: Boolean, setSound: () 
                     while (true) {
                         val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
                         change.consume()
-                        if (!change.pressed) break
-                        val to = lattice.cellAt(change.position, 1.5f) ?: continue
+                        // Where the finger is lifted counts too: a quick stroke over one cell may be reported by nothing else.
+                        val to = lattice.cellAt(change.position, 1.5f) ?: if (change.pressed) continue else break
                         // The vine follows the finger cell by cell, also where the finger has skipped some: always to a cell nearer to it,
                         // and of two such cells rather back along itself or into a bare one than across another vine.
                         for (step in 0 until 12) {
@@ -173,6 +173,7 @@ private fun Play(growing: Growing, sound: Sound, soundOn: Boolean, setSound: () 
                                 .firstOrNull { growing.draw(k, it) } ?: break
                             changed(growing.joined(k) && !was)
                         }
+                        if (!change.pressed) break
                     }
                 } finally { held = -1; version++; settled() }
             }
@@ -194,7 +195,7 @@ private fun Play(growing: Growing, sound: Sound, soundOn: Boolean, setSound: () 
         }
         Row(Modifier.fillMaxWidth().height(60.dp).padding(start = 20.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Text("${trellis.number}번째 울타리", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = light.ink)
-            Text(if (version >= 0) "${light.name} · ${growing.joins}/${trellis.pairs}쌍" else "", Modifier.weight(1f).padding(start = 10.dp), color = light.ink, maxLines = 1)
+            Text(if (version >= 0) "${growing.joins}/${trellis.pairs}쌍 · ${light.name}" else "", Modifier.weight(1f).padding(start = 10.dp), color = light.ink, fontSize = 14.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
             Tool(if (soundOn) Icons.AutoMirrored.Outlined.VolumeUp else Icons.AutoMirrored.Outlined.VolumeOff, if (soundOn) "소리 끄기" else "소리 켜기", light.ink, setSound)
             Tool(Icons.Outlined.GridView, "덮은 울타리 보기", light.ink, album)
         }
